@@ -55,6 +55,7 @@ export function coreRouter(): express.Router {
 <dt><b>Chi</b></dt><dd>${esc(d.who)}</dd><dt><b>Quando</b></dt><dd>${esc(d.when)} (${esc(d.how)})</dd>
 <dt><b>Ritrovo</b></dt><dd>${esc(d.from)}</dd><dt><b>Destinazione</b></dt><dd>${esc(d.to)}</dd></dl>
 <p style="font-size:16px">Dati riservati: non condividerli e cancella questo messaggio dopo l’accompagnamento. Non chiedere dell’esame o della salute. Per qualsiasi necessità chiama il coordinatore; in emergenza il 112.</p>`;
+    res.set('Cache-Control', 'no-store');
     res.type('html').send(page('Grazie!', (already ? 'Avevi già accettato.' : 'Hai accettato. Il coordinatore è stato avvisato.') + details));
   });
   r.get('/api/rides/:id/decline', (req, res) => {

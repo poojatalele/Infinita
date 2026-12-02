@@ -7,7 +7,7 @@ import { audioPath, audioStatus, ensureAll } from './audio.js';
 
 const lines: Line[] = (Object.keys(STATIC) as StaticId[]).flatMap((id) => {
   const l: Line = { id, text: STATIC[id] };
-  return /menu/.test(id) ? [l, { ...l, slow: true }] : [l];
+  return /menu|^consent$/.test(id) ? [l, { ...l, slow: true }] : [l];
 });
 const ready = await ensureAll(lines);
 console.log(`${ready}/${lines.length} static prompts ready`, audioStatus());

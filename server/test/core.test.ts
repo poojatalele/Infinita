@@ -152,7 +152,7 @@ describe('rides', () => {
     expect(msg.body).not.toMatch(/mammograf/i);
     expect(msg.body).not.toContain('Via Dimostrativa'); // generic push: no street
     expect(msg.body).not.toContain('Rosa'); // no name before acceptance
-    expect(msg.body).toContain('Napoli');
+    expect(msg.body).not.toContain('Napoli'); // no location in the push at all
     expect(getCase(id).status).toBe('ride_dispatched');
     acceptRide(rideId, 'v_amir', rideToken(rideId, 'v_amir'));
     expect(getCase(id).status).toBe('ride_accepted');

@@ -5,7 +5,17 @@ import { getCase, listEvents, onRideCreated, recordEvent } from './events.js';
 import { sendPush } from './notify.js';
 import type { Ride, Volunteer } from './types.js';
 
-const secret = () => process.env.RIDE_TOKEN_SECRET || 'dev-secret';
+// Accept/decline links are public (ntfy + tunnel): never sign them with a missing or publicly known secret.
+// If RIDE_TOKEN_SECRET is unset or a placeholder, use a random per-process secret (links die on restart: fail closed).
+const KNOWN_BAD = new Set(['', 'change-me', 'dev-secret']);
+const processSecret = crypto.randomBytes(32).toString('base64url');
+let warned = false;
+const secret = () => {
+  const s = process.env.RIDE_TOKEN_SECRET ?? '';
+  if (!KNOWN_BAD.has(s)) return s;
+  if (!warned) { warned = true; console.warn('[rides] RIDE_TOKEN_SECRET unset or a placeholder: using a random per-process secret'); }
+  return processSecret;
+};
 export const rideToken = (rideId: string, volunteerId: string) =>
   crypto.createHmac('sha256', secret()).update(`${rideId}:${volunteerId}`).digest('base64url').slice(0, 22);
 
@@ -40,24 +50,17 @@ function shortDate(iso: string): string {
   return `${day} ${MESI[m - 1]} ore ${t}`;
 }
 
-/** Area only (last part of the address, e.g. "Napoli" or "Vomero"): never the street. */
-function zoneOf(address: string): string {
-  const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
-  return parts.length > 1 ? parts[parts.length - 1] : 'Napoli';
-}
 
 /**
  * The PUSH a volunteer receives (goes through ntfy, a third party): generic on purpose.
  * Area, day/time and kind of help only. No name, no street address, no destination, never the screening.
  */
 export function volunteerMessage(ride: Ride): { title: string; body: string } {
-  const c = getCase(ride.case_id);
   const when = shortDate(ride.pickup_at);
-  if (ride.kind === 'kit') {
-    return { title: 'Nuova commissione', body: `${zoneOf(c.address)} · ${when} · ritiro e consegna di un kit. Dettagli dopo «Accetto».` };
-  }
+  // No location at all: free-text addresses can't be safely coarsened (Codex review). Area is visible only after Accetto.
+  if (ride.kind === 'kit') return { title: 'Nuova commissione', body: `${when} · ritiro e consegna di un kit. Dettagli dopo «Accetto».` };
   const how = ride.kind === 'car' ? 'in auto' : 'a piedi';
-  return { title: 'Nuova richiesta di accompagnamento', body: `${zoneOf(c.address)} · ${when} · ${how}. Dettagli dopo «Accetto».` };
+  return { title: 'Nuova richiesta di accompagnamento', body: `${when} · ${how}. Dettagli dopo «Accetto».` };
 }
 
 /** Shown ONLY to the assigned volunteer, only after they accept (consented to in the call). Still never the screening. */
