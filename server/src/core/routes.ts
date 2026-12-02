@@ -55,6 +55,14 @@ export function coreRouter(): express.Router {
     res.type('html').send(page('Nessun problema', 'Abbiamo avvisato il coordinatore, che chiederà a un altro volontario.'));
   });
 
+  // Dev/testing only: inject an event as if the voice module had sent it.
+  r.post('/api/dev/event', (req, res) => {
+    if (process.env.NODE_ENV === 'production') { res.status(404).end(); return; }
+    const { caseId, type, payload } = req.body ?? {};
+    recordEvent(String(caseId), type, payload ?? {});
+    res.json(getCase(String(caseId)));
+  });
+
   r.post('/api/demo/reset', (_req, res) => {
     resetAll();
     bus.emit('reload', { reason: 'reset' });
