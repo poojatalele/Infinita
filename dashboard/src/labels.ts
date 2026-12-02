@@ -132,6 +132,7 @@ export function describeEvent(e: CaseEvent): EventView {
     case 'ride.accepted': return { text: `${p.volunteerName} ${T('ha accettato', 'accepted')}`, kind: 'good' };
     case 'ride.declined': return { text: `${p.volunteerName} ${T('non può: serve un altro volontario', 'can’t: another volunteer needed')}`, kind: 'warn' };
     case 'attendance.marked': return { text: p.attended ? T('Presente all’appuntamento', 'Attended the appointment') : T('Assente all’appuntamento', 'Missed the appointment'), kind: p.attended ? 'good' : 'warn' };
+    case 'call.error': return { text: T('Errore nella chiamata', 'Call error'), kind: 'warn', detail: [p.step, p.reason].filter(Boolean).join(' · ') };
     default: return { text: e.type };
   }
 }

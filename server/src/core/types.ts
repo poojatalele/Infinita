@@ -28,7 +28,7 @@ export type EventType =
   | 'slot.confirmed' | 'slot.rescheduled' | 'callback.requested'
   | 'transport.chosen' | 'guardrail.health_referral' | 'call.ended'
   | 'ride.created' | 'ride.approved' | 'ride.dispatched' | 'ride.accepted' | 'ride.declined'
-  | 'attendance.marked';
+  | 'attendance.marked' | 'call.error';
 
 export interface EventRow {
   id: number;

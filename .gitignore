@@ -6,3 +6,4 @@ server/audio/cache
 dist
 .DS_Store
 data/*.local.csv
+data/calls.log

@@ -100,3 +100,23 @@ describe('signature', () => {
     expect(sig).toBe('GvWf1cFY/Q7PnoempGyD5oXAezc=');
   });
 });
+
+describe('trial unsigned fallback', () => {
+  it('accepts an unsigned webhook only for a CallSid we placed, even after a restart (read from the DB)', async () => {
+    const { recordEvent } = await import('../core/events.js');
+    process.env.SKIP_TWILIO_SIG = '0';
+    process.env.TWILIO_TRIAL_UNSIGNED = '1';
+    process.env.TWILIO_ACCOUNT_SID = 'ACtest';
+    try {
+      recordEvent(id, 'call.started', { callSid: 'CAplaced', mode: 'twilio' }); // not in the in-memory map
+      const ok = await hook(`/webhooks/twilio/voice/${id}/answer`, { AccountSid: 'ACtest', CallSid: 'CAplaced' });
+      expect(ok.status).toBe(200);
+      const bad = await hook(`/webhooks/twilio/voice/${id}/answer`, { AccountSid: 'ACtest', CallSid: 'CAforged' });
+      expect(bad.status).toBe(403);
+      expect(listEvents(id).some((e) => e.type === 'call.error')).toBe(true);
+    } finally {
+      process.env.SKIP_TWILIO_SIG = '1';
+      delete process.env.TWILIO_TRIAL_UNSIGNED;
+    }
+  });
+});
