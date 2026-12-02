@@ -11,6 +11,9 @@ import { mount } from '../src/voice/index.js';
 const csv = `first_name,last_name,gender,phone,screening,centre,slot_at,alt_slot_at,address
 Rosa,Esposito,F,+390000000001,mammografia,Centro Demo A,2026-12-10T10:00,2026-12-11T11:00,Via Dimostrativa 12
 `;
+// ntfy topics are secrets and have no defaults any more: give the test volunteers throwaway topics before the DB seeds them.
+for (const n of ['MARCO', 'AMIR', 'LUCIA']) process.env[`NTFY_TOPIC_${n}`] = `test-${n.toLowerCase()}`;
+
 const pushes: Array<{ actions: string; body: string }> = [];
 let server: Server;
 let base: string;
