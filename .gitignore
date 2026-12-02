@@ -5,3 +5,4 @@ data/*.db-*
 server/audio/cache
 dist
 .DS_Store
+data/*.local.csv
