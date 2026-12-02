@@ -267,4 +267,3 @@ Check which of these run in Campania before saying them on stage.
 - Install ngrok.
 - Rehearse the demo 3 times in a row with no failures.
 
-**Unrelated item flagged earlier:** an Indian "voice-first product idea" form, due 29 Nov. The user never responded.
