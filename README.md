@@ -70,3 +70,21 @@ The dashboard's "Telefono del volontario" panel shows the same notification. It 
 - `/?case=<id>` preselects a case in the dashboard.
 
 The bundled sample numbers are fictional and are intended for the simulator.
+
+## Privacy by design (what the demo shows)
+- **Synthetic data only** in the repo; real demo phones live in a gitignored local file.
+- **Nothing before identity:** the greeting is neutral until the person presses 1; wrong number (0), silence or timeout disclose nothing.
+- **Separate, explicit consent** before any volunteer sharing ("…autorizza l'ASL a condividere… Il Suo appuntamento resta confermato"). Pressing 2 shares nothing, keeps the appointment and asks a coordinator to call back. The consent version is recorded.
+- **Generic push:** the volunteer notification carries only day/time and mode. Name, meeting point and destination are shown only to the assigned volunteer after *Accetto*. Never the screening type.
+- **Human in the loop:** a coordinator approves every dispatch (auto-approve is a stage-only switch).
+- **Public tunnel exposes only** Twilio webhooks, call audio and the volunteer accept/decline links; the coordinator dashboard is localhost-only.
+- In a real pilot the **ASL screening programme is the data controller**; this is open-source software it would run, after a DPIA.
+
+## Known limitations (deliberately deferred)
+- Accept link: state change on GET, no expiry, details re-shown on replay → POST confirmation + expiring single-use token.
+- `call.ended` can be missed if a status write fails (the 20 s auto-approve fallback covers the demo).
+- Twilio **trial** sends no webhook signature: unsigned callbacks are accepted only with `TWILIO_TRIAL_UNSIGNED=1` and only for CallSids we placed in the last 15 min. Remove on a paid account.
+- Voice is Twilio `<Say>` (Italian); ElevenLabs audio is wired but needs a paid voice.
+- Meeting point uses the stored address; a separate "punto di ritrovo" field would avoid sharing the home address for walking companions.
+- GitHub may still serve cached views of rewritten commits until purged by GitHub Support.
+- Volunteer vetting (identity, training, references) is done by the partner association; the app would only hold a "verified + trained" flag.
