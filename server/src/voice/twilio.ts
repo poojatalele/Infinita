@@ -1,0 +1,55 @@
+/** Twilio REST + webhook signature, no SDK (keeps core's package.json untouched). */
+import crypto from 'node:crypto';
+import type { Request, Response, NextFunction } from 'express';
+import { baseUrl } from './twiml.js';
+
+export function twilioConfigured(): string | null {
+  const missing = ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_FROM', 'PUBLIC_BASE_URL'].filter((k) => !process.env[k]);
+  return missing.length ? `missing ${missing.join(', ')}` : null;
+}
+
+export async function placeCall(to: string, caseId: string): Promise<string> {
+  const sid = process.env.TWILIO_ACCOUNT_SID!;
+  const token = process.env.TWILIO_AUTH_TOKEN!;
+  const id = encodeURIComponent(caseId);
+  const form = new URLSearchParams({
+    To: to,
+    From: process.env.TWILIO_FROM!,
+    Url: `${baseUrl()}/webhooks/twilio/voice/${id}/answer`,
+    Method: 'POST',
+    StatusCallback: `${baseUrl()}/webhooks/twilio/status/${id}`,
+    StatusCallbackMethod: 'POST',
+    Timeout: '30',
+    TimeLimit: '300',
+  });
+  for (const ev of ['initiated', 'ringing', 'answered', 'completed']) form.append('StatusCallbackEvent', ev);
+
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
+    method: 'POST',
+    headers: { authorization: 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },
+    body: form,
+    signal: AbortSignal.timeout(15_000),
+  });
+  const body = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
+  if (!res.ok || !body.sid) throw new Error(`Twilio ${res.status}${body.code ? ` (${body.code})` : ''}: ${body.message ?? 'call failed'}`);
+  return body.sid;
+}
+
+/** https://www.twilio.com/docs/usage/security#validating-requests */
+export function expectedSignature(authToken: string, url: string, params: Record<string, unknown>): string {
+  const data = Object.keys(params).sort().reduce((acc, k) => acc + k + String(params[k] ?? ''), url);
+  return crypto.createHmac('sha1', authToken).update(Buffer.from(data, 'utf-8')).digest('base64');
+}
+
+export function verifyTwilio(req: Request, res: Response, next: NextFunction): void {
+  if (process.env.SKIP_TWILIO_SIG === '1') return next();
+  const token = process.env.TWILIO_AUTH_TOKEN;
+  const sig = req.header('x-twilio-signature') ?? '';
+  if (token && sig) {
+    const want = expectedSignature(token, baseUrl() + req.originalUrl, (req.body ?? {}) as Record<string, unknown>);
+    const a = Buffer.from(sig), b = Buffer.from(want);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) return next();
+  }
+  console.error(`[voice] bad Twilio signature on ${req.originalUrl} (check PUBLIC_BASE_URL matches the ngrok URL, or set SKIP_TWILIO_SIG=1)`);
+  res.status(403).type('text/plain').send('invalid signature');
+}
