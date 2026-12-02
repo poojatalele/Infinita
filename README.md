@@ -84,7 +84,7 @@ The bundled sample numbers are fictional and are intended for the simulator.
 - Accept link: state change on GET, no expiry, details re-shown on replay → POST confirmation + expiring single-use token.
 - `call.ended` can be missed if a status write fails (the 20 s auto-approve fallback covers the demo).
 - Twilio **trial** sends no webhook signature: unsigned callbacks are accepted only with `TWILIO_TRIAL_UNSIGNED=1` and only for CallSids we placed in the last 15 min. Remove on a paid account.
-- Voice is Twilio `<Say>` (Italian); ElevenLabs audio is wired but needs a paid voice.
+- Voice: pre-generated ElevenLabs Italian audio, with automatic fallback to Twilio `<Say>`. In a real pilot ElevenLabs (and Twilio) would receive patient names for the dynamic prompts: that needs a data processing agreement (GDPR art. 28) or a switch to generic pre-recorded prompts without names. Today they receive only demo names.
 - Meeting point uses the stored address; a separate "punto di ritrovo" field would avoid sharing the home address for walking companions.
 - GitHub may still serve cached views of rewritten commits until purged by GitHub Support.
 - Volunteer vetting (identity, training, references) is done by the partner association; the app would only hold a "verified + trained" flag.
