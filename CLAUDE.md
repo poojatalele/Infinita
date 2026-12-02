@@ -164,7 +164,7 @@ Check which of these run in Campania before saying them on stage.
 ---
 
 ## 4. Evidence (use these and nothing else)
-- **Allgood et al. 2017, *Lancet Oncology*:** giving non-attenders a second, fixed (pre-booked) appointment raised attendance to **22% vs 12%** (RR 1.81).
+- **Allgood et al. 2017, *Lancet Oncology*:** sending non-attenders a second, fixed (pre-booked) appointment **by letter** raised attendance to **22% vs 12%** (RR 1.81).
 - **US RCT, phone outreach plus scheduling:** **18% vs 6%** (PMID 32696304).
 - **PASSI d'Argento:** 14% of over-65s had no contact with anyone in a week.
 - **ISTAT 2025 internet use:** 72.5% of people aged 65–74 and only 35.7% of over-75s, so **about 64% of over-75s are offline**.
