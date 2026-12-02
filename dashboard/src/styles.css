@@ -218,3 +218,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .foot { flex-wrap: wrap; gap: 6px 16px; }
   .foot span + span::before { margin-right: 16px; }
 }
+
+/* Language toggle */
+.lang { display: inline-flex; border: 1px solid var(--ink); border-radius: var(--r-btn); overflow: hidden; }
+.lang button { border: 0; background: transparent; padding: 8px 11px; font: 600 .85rem/1 var(--sans); letter-spacing: .04em; color: var(--ink-2); cursor: pointer; }
+.lang button + button { border-left: 1px solid var(--ink); }
+.lang button.on { background: var(--ink); color: var(--paper); }
+.lang button:focus-visible { outline: 2px solid var(--coral); outline-offset: -2px; }

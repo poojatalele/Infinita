@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, ApiError } from './api';
-import { clock, describeEvent, headline, slotLong, slotShort, STATUS, transportLabel } from './labels';
+import { clock, describeEvent, headline, slotLong, slotShort, statusLabel, statusTone, transportLabel } from './labels';
+import { getLang, locale, setLang, t, type Lang } from './i18n';
 import { PhoneIcon, ShieldIcon, TransportIcon, UploadIcon } from './icons';
 import type { Case, CaseEvent, Ride, StreamMsg } from './types';
 
@@ -23,6 +24,8 @@ export function App() {
   const [buzz, setBuzz] = useState(0);
   const [live, setLive] = useState(false);
   const [autoApprove, setAutoApprove] = useState(false);
+  const [lang, setLangState] = useState<Lang>(getLang());
+  const changeLang = (l: Lang) => { setLang(l); setLangState(l); };
   const [importErrors, setImportErrors] = useState<Array<{ row: number; message: string }>>([]);
   const selectedRef = useRef<string | null>(null);
   selectedRef.current = selectedId;
@@ -51,7 +54,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    reloadAll().catch(() => toast('Server non raggiungibile: avvia il backend sulla porta 3001', 'warn'));
+    reloadAll().catch(() => toast(t('serverDown'), 'warn'));
     api.health().then((h) => setAutoApprove(h.autoApprove)).catch(() => {});
   }, [reloadAll, toast]);
 
@@ -83,15 +86,15 @@ export function App() {
       if (m.type === 'ride.dispatched') {
         setNote({ rideId: p.rideId, caseId: m.caseId, volunteerId: p.volunteerId, volunteerName: p.volunteerName, title: p.title, body: p.body, token: p.token, at: m.at, state: 'new' });
         setBuzz((b) => b + 1);
-        toast(`📱 Volontario avvisato: ${p.volunteerName}`, 'volunteer');
+        toast(t('volNotified', { name: p.volunteerName }), 'volunteer');
       } else if (m.type === 'ride.accepted') {
         setNote((n) => (n && n.rideId === p.rideId ? { ...n, state: 'accepted' } : n));
-        toast(`✅ ${p.volunteerName} ha accettato`, 'good');
+        toast(t('volAccepted', { name: p.volunteerName }), 'good');
       } else if (m.type === 'ride.declined') {
         setNote((n) => (n && n.rideId === p.rideId ? { ...n, state: 'declined' } : n));
-        toast(`${p.volunteerName} non può. Serve un altro volontario.`, 'warn');
+        toast(t('volDeclinedToast', { name: p.volunteerName }), 'warn');
       } else if (m.type === 'guardrail.health_referral') {
-        toast('Guard-rail: tema di salute, rinvio al medico', 'warn');
+        toast(t('guardToast'), 'warn');
       }
     };
     return () => es.close();
@@ -111,32 +114,32 @@ export function App() {
     try {
       const r = await api.importCsv(file);
       setImportErrors(r.errors);
-      toast(`${r.imported} ${r.imported === 1 ? 'persona importata' : 'persone importate'}${r.errors.length ? `, ${r.errors.length} righe da correggere` : ''}`, r.errors.length ? 'warn' : 'good');
+      toast(`${t(r.imported === 1 ? 'imported1' : 'importedN', { n: r.imported })}${r.errors.length ? t('rowsToFix', { n: r.errors.length }) : ''}`, r.errors.length ? 'warn' : 'good');
     } catch (e) {
-      toast(`Importazione non riuscita: ${(e as Error).message}`, 'warn');
+      toast(t('importFailed', { msg: (e as Error).message }), 'warn');
     }
   }
 
   async function onLoadSample() {
     const r = await api.loadSample();
     setImportErrors(r.errors);
-    toast(`${r.imported} persone di esempio caricate`, 'good');
+    toast(t('sampleLoaded', { n: r.imported }), 'good');
   }
 
   async function onReset() {
-    if (!window.confirm('Ripristinare la demo? Persone, chiamate e accompagnamenti verranno cancellati.')) return;
+    if (!window.confirm(t('resetConfirm'))) return;
     await api.reset();
     setImportErrors([]);
-    toast('Demo ripristinata');
+    toast(t('resetDone'));
   }
 
   async function onCall(c: Case) {
     try {
       await api.startCall(c.id);
       setSelectedId(c.id);
-      toast(`Chiamata a ${c.first_name} ${c.last_name} avviata`, 'plain');
+      toast(t('callStarted', { name: `${c.first_name} ${c.last_name}` }), 'plain');
     } catch (e) {
-      const msg = e instanceof ApiError && e.status === 404 ? 'Modulo voce non attivo: usa la tastiera di prova' : `Chiamata non partita: ${(e as Error).message}`;
+      const msg = e instanceof ApiError && e.status === 404 ? t('voiceOffline') : t('callFailed', { msg: (e as Error).message });
       setSelectedId(c.id);
       toast(msg, 'warn');
     }
@@ -144,20 +147,20 @@ export function App() {
 
   return (
     <div className="shell">
-      <Header live={live} autoApprove={autoApprove} onImport={onImport} onReset={onReset} />
+      <Header live={live} autoApprove={autoApprove} onImport={onImport} onReset={onReset} lang={lang} onLang={changeLang} />
 
-      <section className="tally" aria-label="Riepilogo">
-        <Tally n={counts.called} of={cases.length} label="Chiamati" />
-        <Tally n={counts.confirmed} of={cases.length} label="Confermati" />
-        <Tally n={counts.accepted} of={counts.ridesTotal} label="Accompagnamenti" />
-        <Tally n={counts.attended} of={cases.length} label="Presenze" />
+      <section className="tally" aria-label={t('summary')}>
+        <Tally n={counts.called} of={cases.length} label={t('tCalled')} />
+        <Tally n={counts.confirmed} of={cases.length} label={t('tConfirmed')} />
+        <Tally n={counts.accepted} of={counts.ridesTotal} label={t('tRides')} />
+        <Tally n={counts.attended} of={cases.length} label={t('tAttended')} />
       </section>
 
       {importErrors.length > 0 && (
         <div className="banner" role="alert">
-          <strong>Alcune righe del CSV non sono state importate.</strong>
-          <ul>{importErrors.map((e) => <li key={`${e.row}-${e.message}`}>Riga {e.row}: {e.message}</li>)}</ul>
-          <button className="btn ghost" onClick={() => setImportErrors([])}>Chiudi</button>
+          <strong>{t('csvErrTitle')}</strong>
+          <ul>{importErrors.map((e) => <li key={`${e.row}-${e.message}`}>{t('row')} {e.row}: {e.message}</li>)}</ul>
+          <button className="btn ghost" onClick={() => setImportErrors([])}>{t('close')}</button>
         </div>
       )}
 
@@ -171,7 +174,7 @@ export function App() {
       </main>
 
       <footer className="foot">
-        <span>Dati sintetici</span><span>Non diagnostico</span><span>Un operatore approva ogni azione</span>
+        <span>{t('footSynthetic')}</span><span>{t('footNonDiag')}</span><span>{t('footHuman')}</span>
       </footer>
 
       <div className="toasts" aria-live="polite">
@@ -181,22 +184,27 @@ export function App() {
   );
 }
 
-function Header({ live, autoApprove, onImport, onReset }: { live: boolean; autoApprove: boolean; onImport: (f: File) => void; onReset: () => void }) {
+function Header({ live, autoApprove, onImport, onReset, lang, onLang }: { live: boolean; autoApprove: boolean; onImport: (f: File) => void; onReset: () => void; lang: Lang; onLang: (l: Lang) => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   return (
     <header className="top">
       <div className="brand">
         <h1>Ti Chiamo Io</h1>
-        <p>Chi ha saltato lo screening riceve una telefonata, un appuntamento e qualcuno che l’accompagni.</p>
+        <p>{t('tagline')}</p>
       </div>
       <div className="top-actions">
         <span className={`live ${live ? 'on' : ''}`} role="status">
-          <span className="dot" aria-hidden />{live ? 'In diretta' : 'Riconnessione…'}
+          <span className="dot" aria-hidden />{live ? t('live') : t('reconnecting')}
         </span>
-        {autoApprove && <span className="mode" title="Le richieste vengono approvate automaticamente dopo la chiamata">Modalità demo</span>}
+        {autoApprove && <span className="mode" title={t('demoModeTitle')}>{t('demoMode')}</span>}
         <input ref={fileRef} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value = ''; }} />
-        <button className="btn primary" onClick={() => fileRef.current?.click()}><UploadIcon /> Importa CSV</button>
-        <button className="btn ghost" onClick={onReset}>Ripristina demo</button>
+        <button className="btn primary" onClick={() => fileRef.current?.click()}><UploadIcon /> {t('importCsv')}</button>
+        <button className="btn ghost" onClick={onReset}>{t('resetDemo')}</button>
+        <div className="lang" role="group" aria-label={t('langLabel')}>
+          {(['en', 'it'] as Lang[]).map((l) => (
+            <button key={l} className={lang === l ? 'on' : ''} aria-pressed={lang === l} onClick={() => onLang(l)}>{l.toUpperCase()}</button>
+          ))}
+        </div>
       </div>
     </header>
   );
@@ -212,9 +220,7 @@ function Tally({ n, of, label }: { n: number; of: number; label: string }) {
 }
 
 function StatusPill({ c }: { c: Case }) {
-  const s = STATUS[c.status];
-  const label = c.status === 'ride_accepted' && c.title === 'signor' ? 'Accompagnato' : s.label;
-  return <span className={`pill ${s.tone}`}>{label}</span>;
+  return <span className={`pill ${statusTone(c.status)}`}>{statusLabel(c)}</span>;
 }
 
 function CaseList({ cases, selectedId, onSelect, onCall, onLoadSample }: {
@@ -223,31 +229,31 @@ function CaseList({ cases, selectedId, onSelect, onCall, onLoadSample }: {
   if (!cases.length) {
     return (
       <section className="panel list empty">
-        <h2>Nessuna persona in elenco</h2>
-        <p>Importa il CSV con le persone che non si sono presentate allo screening. Ogni riga diventa una telefonata.</p>
-        <button className="btn primary" onClick={onLoadSample}>Carica i dati di esempio</button>
+        <h2>{t('emptyTitle')}</h2>
+        <p>{t('emptyText')}</p>
+        <button className="btn primary" onClick={onLoadSample}>{t('loadSample')}</button>
       </section>
     );
   }
   return (
-    <section className="panel list" aria-label="Persone da contattare">
-      <h2>Da contattare</h2>
+    <section className="panel list" aria-label={t('toContact')}>
+      <h2>{t('toContact')}</h2>
       <ul className="cases">
         {cases.map((c) => {
           const slot = slotShort(c.slot_at);
           const sel = c.id === selectedId;
           return (
-            <li key={c.id} className={`case ${sel ? 'sel' : ''} tone-${STATUS[c.status].tone}`}>
+            <li key={c.id} className={`case ${sel ? 'sel' : ''} tone-${statusTone(c.status)}`}>
               <button className="case-main" onClick={() => onSelect(c.id)} aria-current={sel}>
                 <span className="case-name">{c.first_name} {c.last_name}</span>
                 <span className="case-meta">{c.screening}, {c.centre.split(',')[0]}</span>
               </button>
               <span className="case-slot"><b>{slot.day}</b>{slot.time}</span>
-              <span className="case-tr" title={c.transport ? transportLabel(c) : 'Trasporto non ancora scelto'}>
+              <span className="case-tr" title={c.transport ? transportLabel(c) : t('transportNotChosen')}>
                 {c.transport ? <TransportIcon t={c.transport} /> : <span className="dash" aria-hidden>·</span>}
               </span>
               <StatusPill c={c} />
-              <button className="btn row-call" onClick={() => onCall(c)} aria-label={`Chiama ora ${c.first_name} ${c.last_name}`} title="Chiama ora">
+              <button className="btn row-call" onClick={() => onCall(c)} aria-label={`${t('callNow')}: ${c.first_name} ${c.last_name}`} title={t('callNow')}>
                 <PhoneIcon />
               </button>
             </li>
@@ -262,33 +268,33 @@ function CaseDetail({ c, events, onCall, toast }: { c: Case | null; events: Case
   const endRef = useRef<HTMLOListElement>(null);
   useEffect(() => { endRef.current?.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [events.length]);
 
-  if (!c) return <section className="panel detail empty"><p>Seleziona una persona per seguire la chiamata.</p></section>;
-  const tone = STATUS[c.status].tone;
+  if (!c) return <section className="panel detail empty"><p>{t('selectPerson')}</p></section>;
+  const tone = statusTone(c.status);
 
   async function mark(attended: boolean) {
     try { await api.attendance(c!.id, attended); } catch (e) { toast((e as Error).message, 'warn'); }
   }
 
   return (
-    <section className={`panel detail tone-${tone}`} aria-label={`Dettaglio di ${c.first_name} ${c.last_name}`}>
+    <section className={`panel detail tone-${tone}`} aria-label={t('detailOf', { name: `${c.first_name} ${c.last_name}` })}>
       <div className="detail-head">
         <div>
-          <p className="who">{c.title === 'signora' ? 'Sig.ra' : 'Sig.'} {c.first_name} {c.last_name} <span>{c.phone}</span></p>
+          <p className="who">{c.title === 'signora' ? t('mrs') : t('mr')} {c.first_name} {c.last_name} <span>{c.phone}</span></p>
           <h2 className="headline" aria-live="polite">{headline(c)}</h2>
         </div>
       </div>
 
       <dl className="facts">
-        <div><dt>Appuntamento</dt><dd>{slotLong(c.slot_at)}</dd></div>
-        <div><dt>Dove</dt><dd>{c.centre}</dd></div>
-        <div><dt>Arrivo</dt><dd>{c.transport ? transportLabel(c) : 'Da chiedere al telefono'}</dd></div>
+        <div><dt>{t('fAppointment')}</dt><dd>{slotLong(c.slot_at)}</dd></div>
+        <div><dt>{t('fWhere')}</dt><dd>{c.centre}</dd></div>
+        <div><dt>{t('fArrival')}</dt><dd>{c.transport ? transportLabel(c) : t('askOnPhone')}</dd></div>
       </dl>
 
       <div className="detail-body">
         <div className="timeline-wrap">
-          <h3>Cronologia</h3>
+          <h3>{t('timeline')}</h3>
           {events.length === 0
-            ? <p className="muted">Ancora nessuna chiamata. Premi «Chiama» per iniziare.</p>
+            ? <p className="muted">{t('noCallYet')}</p>
             : (
               <ol className="timeline" ref={endRef}>
                 {events.map((e, i) => {
@@ -313,9 +319,9 @@ function CaseDetail({ c, events, onCall, toast }: { c: Case | null; events: Case
 
       {['confirmed', 'rescheduled', 'ride_accepted', 'ride_dispatched', 'ride_pending'].includes(c.status) && (
         <div className="attend">
-          <span>Il giorno dell’appuntamento:</span>
-          <button className="btn ghost small" onClick={() => mark(true)}>Segna presente</button>
-          <button className="btn ghost small" onClick={() => mark(false)}>Segna assente</button>
+          <span>{t('onTheDay')}</span>
+          <button className="btn ghost small" onClick={() => mark(true)}>{t('markPresent')}</button>
+          <button className="btn ghost small" onClick={() => mark(false)}>{t('markAbsent')}</button>
         </div>
       )}
     </section>
@@ -332,18 +338,18 @@ function Keypad({ c, onCall, toast }: { c: Case; onCall: (c: Case) => void; toas
       setOffline(false);
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) setOffline(true);
-      else toast(`Tasto non inviato: ${(e as Error).message}`, 'warn');
+      else toast(t('keyNotSent', { msg: (e as Error).message }), 'warn');
     }
   }
   return (
     <div className="keypad-wrap">
-      <h3>Tastiera di prova</h3>
-      <p className="muted small">Simula i tasti premuti al telefono, se la linea non funziona.</p>
-      <div className="keypad" role="group" aria-label="Tastiera telefonica simulata">
+      <h3>{t('testKeypad')}</h3>
+      <p className="muted small">{t('keypadHelp')}</p>
+      <div className="keypad" role="group" aria-label={t('keypadAria')}>
         {KEYS.map((k) => <button key={k} className="key" onClick={() => press(k)}>{k}</button>)}
       </div>
-      {offline && <p className="offline" role="alert">Modulo voce non attivo. I tasti funzioneranno quando sarà collegato.</p>}
-      <button className="btn call wide" onClick={() => onCall(c)}><PhoneIcon /> Chiama {c.first_name}</button>
+      {offline && <p className="offline" role="alert">{t('keypadOffline')}</p>}
+      <button className="btn call wide" onClick={() => onCall(c)}><PhoneIcon /> {t('callName', { name: c.first_name })}</button>
     </div>
   );
 }
@@ -358,29 +364,29 @@ function VolunteerPhone({ note, buzz, toast }: { note: PhoneNote | null; buzz: n
   }
 
   return (
-    <section className="phone-col" aria-label="Telefono del volontario">
-      <h2 className="side-title">Telefono del volontario</h2>
+    <section className="phone-col" aria-label={t('volPhone')}>
+      <h2 className="side-title">{t('volPhone')}</h2>
       <div className={`phone ${note && note.state === 'new' ? 'ringing' : ''}`} key={buzz}>
         <div className="phone-notch" aria-hidden />
         <div className="phone-screen">
-          <p className="phone-time">{now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</p>
-          <p className="phone-date">{cap(now.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
+          <p className="phone-time">{now.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}</p>
+          <p className="phone-date">{cap(now.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>
           {note ? (
             <div className={`push ${note.state}`} role="alert">
-              <p className="push-app">Volontari di quartiere · ora</p>
+              <p className="push-app">{t('pushApp')}</p>
               <p className="push-title">{note.title}</p>
               <p className="push-body">{note.body}</p>
               {note.state === 'new' && (
                 <div className="push-actions">
-                  <button onClick={() => respond('accept')}>Accetto</button>
-                  <button onClick={() => respond('decline')}>Non posso</button>
+                  <button onClick={() => respond('accept')}>{t('accept')}</button>
+                  <button onClick={() => respond('decline')}>{t('decline')}</button>
                 </div>
               )}
-              {note.state === 'accepted' && <p className="push-done">Hai accettato. Grazie, {note.volunteerName}!</p>}
-              {note.state === 'declined' && <p className="push-done">Hai rifiutato. Il coordinatore chiederà a un altro volontario.</p>}
+              {note.state === 'accepted' && <p className="push-done">{t('youAccepted', { name: note.volunteerName })}</p>}
+              {note.state === 'declined' && <p className="push-done">{t('youDeclined')}</p>}
             </div>
           ) : (
-            <p className="phone-idle">Nessuna richiesta. Quando qualcuno chiede di essere accompagnato, la notifica arriva qui e sul telefono del volontario.</p>
+            <p className="phone-idle">{t('phoneIdle')}</p>
           )}
         </div>
       </div>
@@ -388,11 +394,8 @@ function VolunteerPhone({ note, buzz, toast }: { note: PhoneNote | null; buzz: n
   );
 }
 
-const KIND: Record<Ride['kind'], string> = { walk: 'A piedi', car: 'In auto', kit: 'Kit a domicilio' };
-const RIDE_STATUS: Record<Ride['status'], string> = {
-  pending: 'Da approvare', approved: 'Approvato', dispatched: 'Volontario avvisato',
-  accepted: 'Accettato', declined: 'Rifiutato: riassegna', expired: 'Scaduto',
-};
+const KIND = (k: Ride['kind']) => t(({ walk: 'kWalk', car: 'kCar', kit: 'kKit' } as const)[k]);
+const RIDE_STATUS = (s: Ride['status']) => t(({ pending: 'rsPending', approved: 'rsApproved', dispatched: 'rsDispatched', accepted: 'rsAccepted', declined: 'rsDeclined', expired: 'rsExpired' } as const)[s]);
 
 function RidesPanel({ rides, cases, autoApprove, toast }: { rides: Ride[]; cases: Case[]; autoApprove: boolean; toast: (t: string, tone?: Toast['tone']) => void }) {
   const byId = new Map(cases.map((c) => [c.id, c]));
@@ -400,9 +403,9 @@ function RidesPanel({ rides, cases, autoApprove, toast }: { rides: Ride[]; cases
     try { await api.approve(id); } catch (e) { toast((e as Error).message, 'warn'); }
   }
   return (
-    <section className="panel rides" aria-label="Accompagnamenti">
-      <h2 className="side-title">Accompagnamenti</h2>
-      {rides.length === 0 ? <p className="muted small">Nessuna richiesta per ora.</p> : (
+    <section className="panel rides" aria-label={t('tRides')}>
+      <h2 className="side-title">{t('ridesTitle')}</h2>
+      {rides.length === 0 ? <p className="muted small">{t('noRides')}</p> : (
         <ul>
           {rides.map((r) => {
             const c = byId.get(r.case_id);
@@ -411,17 +414,17 @@ function RidesPanel({ rides, cases, autoApprove, toast }: { rides: Ride[]; cases
               <li key={r.id} className={`ride ${r.status}`}>
                 <div>
                   <p className="ride-who">{c ? `${c.first_name} ${c.last_name}` : r.case_id}</p>
-                  <p className="ride-meta">{KIND[r.kind]}, ritiro {p.day} {p.time}{r.volunteer_name ? `, ${r.volunteer_name}` : ''}</p>
+                  <p className="ride-meta">{KIND(r.kind)}, {t('pickup')} {p.day} {p.time}{r.volunteer_name ? `, ${r.volunteer_name}` : ''}</p>
                 </div>
                 {(r.status === 'pending' || r.status === 'declined')
-                  ? <button className="btn primary small" onClick={() => approve(r.id)}>{r.status === 'declined' ? 'Riassegna' : 'Approva'}</button>
-                  : <span className={`ride-status ${r.status}`}>{RIDE_STATUS[r.status]}</span>}
+                  ? <button className="btn primary small" onClick={() => approve(r.id)}>{r.status === 'declined' ? t('reassign') : t('approve')}</button>
+                  : <span className={`ride-status ${r.status}`}>{RIDE_STATUS(r.status)}</span>}
               </li>
             );
           })}
         </ul>
       )}
-      {autoApprove && <p className="muted small">Modalità demo: le richieste partono da sole a fine chiamata.</p>}
+      {autoApprove && <p className="muted small">{t('autoNote')}</p>}
     </section>
   );
 }
