@@ -24,6 +24,20 @@ export async function placeCall(to: string, caseId: string): Promise<string> {
   });
   for (const ev of ['initiated', 'ringing', 'answered', 'completed']) form.append('StatusCallbackEvent', ev);
 
+  // Trial accounts reject "advanced" parameters (status callbacks, limits). Fall back to the bare minimum:
+  // the call still works, we just lose ringing/answered/no-answer events (core's 20s auto-approve fallback covers call.ended).
+  const minimal = new URLSearchParams({ To: to, From: process.env.TWILIO_FROM!, Url: `${baseUrl()}/webhooks/twilio/voice/${id}/answer` });
+  if (process.env.TWILIO_MINIMAL_PARAMS === '1') return create(sid, token, minimal);
+  try {
+    return await create(sid, token, form);
+  } catch (e) {
+    if (!/trial|parameter/i.test((e as Error).message)) throw e;
+    console.warn('[voice] Twilio rejected advanced params (trial account). Retrying with To/From/Url only.');
+    return create(sid, token, minimal);
+  }
+}
+
+async function create(sid: string, token: string, form: URLSearchParams): Promise<string> {
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
     method: 'POST',
     headers: { authorization: 'Basic ' + Buffer.from(`${sid}:${token}`).toString('base64'), 'content-type': 'application/x-www-form-urlencoded' },
