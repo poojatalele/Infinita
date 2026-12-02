@@ -37,6 +37,10 @@ export async function placeCall(to: string, caseId: string): Promise<string> {
   }
 }
 
+/** CallSids we placed ourselves (15 min TTL): the unsigned-webhook fallback only trusts these. */
+const issued = new Map<string, number>();
+export const isIssuedCall = (callSid: unknown) => typeof callSid === 'string' && (issued.get(callSid) ?? 0) > Date.now();
+
 async function create(sid: string, token: string, form: URLSearchParams): Promise<string> {
   const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
     method: 'POST',
@@ -46,6 +50,7 @@ async function create(sid: string, token: string, form: URLSearchParams): Promis
   });
   const body = (await res.json().catch(() => ({}))) as { sid?: string; message?: string; code?: number };
   if (!res.ok || !body.sid) throw new Error(`Twilio ${res.status}${body.code ? ` (${body.code})` : ''}: ${body.message ?? 'call failed'}`);
+  issued.set(body.sid, Date.now() + 15 * 60_000);
   return body.sid;
 }
 
@@ -66,8 +71,10 @@ export function verifyTwilio(req: Request, res: Response, next: NextFunction): v
   }
   // Observed on the trial account (2 Dec): Twilio sends NO X-Twilio-Signature header. Fall back to matching our
   // own AccountSid so the call still works; a forged request would need to know the SID. Logged every time.
-  if (!sig && process.env.TWILIO_ACCOUNT_SID && (req.body as Record<string, unknown> | undefined)?.AccountSid === process.env.TWILIO_ACCOUNT_SID) {
-    console.warn(`[voice] unsigned Twilio request accepted via AccountSid match on ${req.originalUrl}`);
+  // Opt-in only (TWILIO_TRIAL_UNSIGNED=1), and only for a live CallSid we created ourselves in the last 15 minutes.
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  if (!sig && process.env.TWILIO_TRIAL_UNSIGNED === '1' && process.env.TWILIO_ACCOUNT_SID && b.AccountSid === process.env.TWILIO_ACCOUNT_SID && isIssuedCall(b.CallSid)) {
+    console.warn(`[voice] unsigned Twilio request accepted (trial fallback, CallSid we issued) on ${req.originalUrl}`);
     return next();
   }
   console.error(`[voice] bad Twilio signature on ${req.originalUrl} (check PUBLIC_BASE_URL matches the ngrok URL, or set SKIP_TWILIO_SIG=1)`);
