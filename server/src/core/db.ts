@@ -47,7 +47,7 @@ export function openDb(file: string): Database.Database {
   return db;
 }
 
-interface VolunteerSeed { id: string; name: string; phone: string; kind: string; languages: string; topicEnv: string; defaultTopic: string }
+interface VolunteerSeed { id: string; name: string; phone: string; kind: string; languages: string; topicEnv: string }
 
 export function seedVolunteers(d: Database.Database = getDb()): void {
   const file = path.join(DATA_DIR, 'volunteers.json');
@@ -58,7 +58,7 @@ export function seedVolunteers(d: Database.Database = getDb()): void {
     ON CONFLICT(id) DO UPDATE SET name=excluded.name, phone=excluded.phone, ntfy_topic=excluded.ntfy_topic,
       kind=excluded.kind, languages=excluded.languages`);
   for (const s of seeds) {
-    up.run({ ...s, ntfy_topic: process.env[s.topicEnv] || s.defaultTopic });
+    up.run({ ...s, ntfy_topic: process.env[s.topicEnv] || '' });
   }
 }
 

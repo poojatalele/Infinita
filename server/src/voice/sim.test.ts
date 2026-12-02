@@ -38,12 +38,13 @@ const key = (k: string, caseId = id) =>
 const types = () => listEvents(id).map((e) => e.type);
 
 describe('/api/sim', () => {
-  it('1 → 1 → 2 drives Core end to end', async () => {
-    for (const k of ['1', '1', '2']) expect((await key(k)).status).toBe(200);
+  it('1 → 1 → 2 → 1 (consent) drives Core end to end', async () => {
+    for (const k of ['1', '1', '2', '1']) expect((await key(k)).status).toBe(200);
     expect(types()).toEqual([
       'call.started', 'call.answered',
       'call.key', 'call.identity_confirmed',
       'call.key', 'slot.confirmed',
+      'call.key',
       'call.key', 'transport.chosen', 'ride.created', 'call.ended',
     ]);
     const c = getCase(id);

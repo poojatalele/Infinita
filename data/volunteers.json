@@ -1,5 +1,5 @@
 [
-  { "id": "v_marco", "name": "Marco", "phone": "+390000000101", "kind": "student", "languages": "it", "topicEnv": "NTFY_TOPIC_MARCO", "defaultTopic": "tci-demo-marco-7f3k" },
-  { "id": "v_amir", "name": "Amir", "phone": "+390000000102", "kind": "student", "languages": "ar,en,it", "topicEnv": "NTFY_TOPIC_AMIR", "defaultTopic": "tci-demo-amir-2q9x" },
-  { "id": "v_lucia", "name": "Lucia", "phone": "+390000000103", "kind": "driver", "languages": "it", "topicEnv": "NTFY_TOPIC_LUCIA", "defaultTopic": "tci-demo-lucia-8m1v" }
+  { "id": "v_marco", "name": "Marco", "phone": "+390000000101", "kind": "student", "languages": "it", "topicEnv": "NTFY_TOPIC_MARCO" },
+  { "id": "v_amir", "name": "Amir", "phone": "+390000000102", "kind": "student", "languages": "ar,en,it", "topicEnv": "NTFY_TOPIC_AMIR" },
+  { "id": "v_lucia", "name": "Lucia", "phone": "+390000000103", "kind": "driver", "languages": "it", "topicEnv": "NTFY_TOPIC_LUCIA" }
 ]

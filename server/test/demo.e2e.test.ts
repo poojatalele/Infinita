@@ -80,7 +80,7 @@ it.each([false, true])('completes the demo with automatic approval set to %s', a
   const events = readEvents(stream);
   const seen: DemoEvent[] = [];
   try {
-    for (const key of ['1', '1', '2']) {
+    for (const key of ['1', '1', '2', '1']) {
       expect((await post(`/api/sim/${caseId}/key`, { key })).ok).toBe(true);
     }
     const rides = await (await fetch(base + '/api/rides')).json();
@@ -97,20 +97,23 @@ it.each([false, true])('completes the demo with automatic approval set to %s', a
       seen.push(item.value);
     }
     expect(pushes).toHaveLength(1);
-    expect(pushes[0].body).toContain('Via Dimostrativa 12');
+    expect(pushes[0].body).not.toContain('Via Dimostrativa 12'); // generic push, details only after Accetto
     expect(pushes[0].body).not.toMatch(/mammograf/i);
     const accept = pushes[0].actions.match(/http, Accetto, ([^,]+),/)?.[1];
     expect(accept).toBeDefined();
     const acceptance = await fetch(accept!);
     expect(acceptance.ok).toBe(true);
-    expect(await acceptance.text()).toContain('Hai accettato');
+    const acceptHtml = await acceptance.text();
+    expect(acceptHtml).toContain('Hai accettato');
+    expect(acceptHtml).toContain('Via Dimostrativa 12'); // details revealed only after acceptance
+    expect(acceptHtml).not.toMatch(/mammograf/i);
     const accepted = await events.next();
     expect(accepted.done).toBe(false);
     seen.push(accepted.value);
 
     const types = [
       'call.started', 'call.answered', 'call.key', 'call.identity_confirmed',
-      'call.key', 'slot.confirmed', 'call.key', 'transport.chosen',
+      'call.key', 'slot.confirmed', 'call.key', 'call.key', 'transport.chosen',
       'ride.created', 'call.ended', 'ride.approved', 'ride.dispatched', 'ride.accepted',
     ];
     expect(seen.map((event) => event.type)).toEqual(types);

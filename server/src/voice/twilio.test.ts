@@ -55,6 +55,8 @@ describe('Twilio webhooks', () => {
     r = await hook(`/webhooks/twilio/voice/${id}/offer`, { Digits: '1' });
     expect(r.body).toContain('/transport"');
     r = await hook(`/webhooks/twilio/voice/${id}/transport`, { Digits: '2' });
+    expect(r.body).toContain('/consent_walk"');
+    r = await hook(`/webhooks/twilio/voice/${id}/consent_walk`, { Digits: '1' });
     expect(r.body).toContain('<Hangup/>');
     await hook(`/webhooks/twilio/status/${id}`, { CallStatus: 'completed', CallSid: 'CA1' });
     expect(listEvents(id).filter((e) => e.type === 'call.ended')).toHaveLength(1);

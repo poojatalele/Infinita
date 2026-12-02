@@ -20,14 +20,25 @@ const types = (rs: Result[]) => rs.flatMap((r) => r.events.map((e) => e.type)).f
 const text = (r: Result) => r.say.map((l) => l.text).join(' ');
 
 describe('nextStep', () => {
-  it('1 → 1 → 2: identity, confirm, walk companion', () => {
-    const rs = run(['1', '1', '2']);
+  it('1 → 1 → 2 → 1: identity, confirm, walk companion, consent to share', () => {
+    const rs = run(['1', '1', '2', '1']);
     expect(types(rs)).toEqual(['call.identity_confirmed', 'slot.confirmed', 'transport.chosen', 'call.ended']);
-    expect(rs[2].events.find((e) => e.type === 'transport.chosen')!.payload).toEqual({ option: 'walk' });
-    expect(rs[2].events.at(-1)!.payload).toEqual({ reason: 'completed' });
-    expect(rs[2].hangup).toBe(true);
+    expect(rs[2].next).toBe('consent_walk');
+    expect(text(rs[2])).toContain('autorizza');
+    expect(text(rs[2])).toContain('appuntamento resta confermato');
+    expect(rs[3].events.find((e) => e.type === 'transport.chosen')!.payload).toEqual({ option: 'walk', consent: 'share_name_address_v1' });
+    expect(rs[3].events.at(-1)!.payload).toEqual({ reason: 'completed' });
+    expect(rs[3].hangup).toBe(true);
     expect(text(rs[1])).toContain("l'appuntamento è confermato");
-    expect(text(rs[2])).toContain('volontario');
+    expect(text(rs[3])).toContain('volontario');
+  });
+
+  it('refusing consent shares nothing, keeps the appointment, asks for a callback', () => {
+    const rs = run(['1', '1', '2', '2']);
+    expect(types(rs)).toEqual(['call.identity_confirmed', 'slot.confirmed', 'callback.requested', 'call.ended']);
+    expect(rs[3].events.find((e) => e.type === 'callback.requested')!.payload).toEqual({ reason: 'no_consent_to_share', option: 'walk' });
+    expect(text(rs[3])).toContain('nessun dato verrà condiviso');
+    expect(text(rs[3])).toContain('appuntamento resta confermato');
   });
 
   it('emits call.key with base step for every press', () => {
@@ -87,7 +98,7 @@ describe('nextStep', () => {
   });
 
   it('invalid then valid recovers', () => {
-    expect(types(run(['5', '1', '1', '3']))).toEqual(['call.identity_confirmed', 'slot.confirmed', 'transport.chosen', 'call.ended']);
+    expect(types(run(['5', '1', '1', '3', '1']))).toEqual(['call.identity_confirmed', 'slot.confirmed', 'transport.chosen', 'call.ended']);
   });
 
   it('9 repeats the current step without counting a failure', () => {
@@ -100,8 +111,16 @@ describe('nextStep', () => {
   it('transport options map 1–4', () => {
     for (const [k, option] of [['1', 'alone'], ['2', 'walk'], ['3', 'car'], ['4', 'home']]) {
       const r = nextStep('transport', k, ROSA);
-      expect(r.events.find((e) => e.type === 'transport.chosen')!.payload).toEqual({ option });
-      expect(r.hangup).toBe(true);
+      if (option === 'alone') {
+        expect(r.events.find((e) => e.type === 'transport.chosen')!.payload).toEqual({ option });
+        expect(r.hangup).toBe(true);
+      } else {
+        expect(r.next).toBe(`consent_${option}`);
+        expect(r.events.some((e) => e.type === 'transport.chosen')).toBe(false); // nothing created before consent
+        const r2 = nextStep(r.next!, '1', ROSA);
+        expect(r2.events.find((e) => e.type === 'transport.chosen')!.payload).toEqual({ option, consent: 'share_name_address_v1' });
+        expect(r2.hangup).toBe(true);
+      }
     }
   });
 

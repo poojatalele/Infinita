@@ -106,6 +106,9 @@ const KEY_STEP: Record<string, L> = {
   offer: { it: 'appuntamento', en: 'appointment' },
   alt: { it: 'nuovo giorno', en: 'new day' },
   transport: { it: 'trasporto', en: 'transport' },
+  consent_walk: { it: 'consenso', en: 'consent' },
+  consent_car: { it: 'consenso', en: 'consent' },
+  consent_home: { it: 'consenso', en: 'consent' },
 };
 
 export interface EventView { text: string; kind?: 'key' | 'guard' | 'good' | 'volunteer' | 'warn'; detail?: string; key?: string }
@@ -122,8 +125,8 @@ export function describeEvent(e: CaseEvent): EventView {
     case 'call.wrong_number': return { text: T('Numero sbagliato: nessun dato comunicato', 'Wrong number: nothing disclosed'), kind: 'warn' };
     case 'slot.confirmed': return { text: T('Appuntamento confermato', 'Appointment confirmed'), kind: 'good' };
     case 'slot.rescheduled': return { text: T('Appuntamento spostato al giorno alternativo', 'Moved to the alternative day'), kind: 'good' };
-    case 'callback.requested': return { text: T('Chiede di parlare con un operatore', 'Asked to speak to a person'), kind: 'warn' };
-    case 'transport.chosen': return { text: `${T('Trasporto', 'Transport')}: ${transportText(p.option)}` };
+    case 'callback.requested': return p.reason === 'no_consent_to_share' ? { text: T('Nessun consenso a condividere i dati: appuntamento confermato, operatore richiama', 'No consent to share data: appointment kept, coordinator will call'), kind: 'warn' } : { text: T('Chiede di parlare con un operatore', 'Asked to speak to a person'), kind: 'warn' };
+    case 'transport.chosen': return { text: `${T('Trasporto', 'Transport')}: ${transportText(p.option)}`, detail: p.consent ? T('consenso alla condivisione registrato', 'consent to share recorded') : undefined, kind: p.consent ? 'good' : undefined };
     case 'guardrail.health_referral': return { text: T('Guard-rail: rinvio al medico', 'Guard-rail: referred to their doctor'), kind: 'guard', detail: p.trigger ? `${T('parola rilevata', 'keyword detected')}: «${p.trigger}»` : undefined };
     case 'call.ended': return { text: T('Chiamata terminata', 'Call ended'), detail: p.reason && p.reason !== 'completed' ? String(p.reason) : undefined };
     case 'ride.created': return { text: T('Richiesta di accompagnamento creata', 'Companion request created'), kind: 'volunteer' };

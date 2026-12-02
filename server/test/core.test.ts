@@ -150,7 +150,9 @@ describe('rides', () => {
     expect(ride.volunteer_id).toBe('v_amir'); // first student alphabetically
     const msg = volunteerMessage(ride);
     expect(msg.body).not.toMatch(/mammograf/i);
-    expect(msg.body).toContain('Via Dimostrativa 12');
+    expect(msg.body).not.toContain('Via Dimostrativa'); // generic push: no street
+    expect(msg.body).not.toContain('Rosa'); // no name before acceptance
+    expect(msg.body).toContain('Napoli');
     expect(getCase(id).status).toBe('ride_dispatched');
     acceptRide(rideId, 'v_amir', rideToken(rideId, 'v_amir'));
     expect(getCase(id).status).toBe('ride_accepted');

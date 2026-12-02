@@ -40,20 +40,35 @@ function shortDate(iso: string): string {
   return `${day} ${MESI[m - 1]} ore ${t}`;
 }
 
-/** The message a volunteer receives. Logistics only: never the type of screening. */
+/** Area only (last part of the address, e.g. "Napoli" or "Vomero"): never the street. */
+function zoneOf(address: string): string {
+  const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1] : 'Napoli';
+}
+
+/**
+ * The PUSH a volunteer receives (goes through ntfy, a third party): generic on purpose.
+ * Area, day/time and kind of help only. No name, no street address, no destination, never the screening.
+ */
 export function volunteerMessage(ride: Ride): { title: string; body: string } {
   const c = getCase(ride.case_id);
-  const who = `${c.title === 'signora' ? 'la signora' : 'il signor'} ${c.first_name}`;
+  const when = shortDate(ride.pickup_at);
   if (ride.kind === 'kit') {
-    return {
-      title: 'Nuova commissione',
-      body: `${shortDate(ride.pickup_at)}. Ritira in farmacia e consegna a ${who}. Indirizzo: ${c.address}.`,
-    };
+    return { title: 'Nuova commissione', body: `${zoneOf(c.address)} · ${when} · ritiro e consegna di un kit. Dettagli dopo «Accetto».` };
   }
   const how = ride.kind === 'car' ? 'in auto' : 'a piedi';
+  return { title: 'Nuova richiesta di accompagnamento', body: `${zoneOf(c.address)} · ${when} · ${how}. Dettagli dopo «Accetto».` };
+}
+
+/** Shown ONLY to the assigned volunteer, only after they accept (consented to in the call). Still never the screening. */
+export function volunteerDetails(ride: Ride): { who: string; when: string; from: string; to: string; how: string } {
+  const c = getCase(ride.case_id);
   return {
-    title: 'Nuovo accompagnamento',
-    body: `${shortDate(ride.pickup_at)}. Accompagna ${who} ${how}. Partenza: ${c.address}. Destinazione: ${c.centre}.`,
+    who: `${c.title === 'signora' ? 'Signora' : 'Signor'} ${c.first_name}`,
+    when: shortDate(ride.pickup_at),
+    from: c.address,
+    to: ride.kind === 'kit' ? 'Farmacia di zona, poi a domicilio' : c.centre,
+    how: ride.kind === 'car' ? 'in auto' : ride.kind === 'kit' ? 'commissione' : 'a piedi',
   };
 }
 

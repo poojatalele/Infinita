@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, resetAll } from './db.js';
 import { CaseNotFoundError, getCase, listEvents, recordEvent } from './events.js';
-import { acceptRide, approveRide, declineRide, listRides, listVolunteers, RideError } from './rides.js';
+import { acceptRide, approveRide, declineRide, listRides, listVolunteers, RideError, volunteerDetails } from './rides.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1_000_000 } });
 
@@ -49,8 +49,13 @@ export function coreRouter(): express.Router {
   r.post('/api/rides/:id/approve', async (req, res) => { res.json(await approveRide(req.params.id, 'coordinator')); });
 
   r.get('/api/rides/:id/accept', (req, res) => {
-    const { already } = acceptRide(req.params.id, String(req.query.v ?? ''), String(req.query.t ?? ''));
-    res.type('html').send(page('Grazie!', already ? 'Avevi già accettato. A presto!' : 'Hai accettato l’accompagnamento. Il coordinatore è stato avvisato.'));
+    const { ride, already } = acceptRide(req.params.id, String(req.query.v ?? ''), String(req.query.t ?? ''));
+    const d = volunteerDetails(ride);
+    const details = `<dl style="text-align:left;margin:1.2rem 0;padding:1rem 1.2rem;border:1px solid #1A1A1A;border-radius:16px;background:#F0D7FF">
+<dt><b>Chi</b></dt><dd>${esc(d.who)}</dd><dt><b>Quando</b></dt><dd>${esc(d.when)} (${esc(d.how)})</dd>
+<dt><b>Ritrovo</b></dt><dd>${esc(d.from)}</dd><dt><b>Destinazione</b></dt><dd>${esc(d.to)}</dd></dl>
+<p style="font-size:16px">Dati riservati: non condividerli e cancella questo messaggio dopo l’accompagnamento. Non chiedere dell’esame o della salute. Per qualsiasi necessità chiama il coordinatore; in emergenza il 112.</p>`;
+    res.type('html').send(page('Grazie!', (already ? 'Avevi già accettato.' : 'Hai accettato. Il coordinatore è stato avvisato.') + details));
   });
   r.get('/api/rides/:id/decline', (req, res) => {
     declineRide(req.params.id, String(req.query.v ?? ''), String(req.query.t ?? ''));
@@ -89,9 +94,11 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   res.status(status).json({ error: message });
 }
 
+const esc = (x: string) => x.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+
 function page(title: string, text: string): string {
   return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#FFFFEB;color:#1A1A1A;font:20px/1.5 system-ui,sans-serif;padding:24px}
 main{max-width:28rem;text-align:center}h1{font:500 2.4rem/1.1 Georgia,serif;margin:0 0 .5rem}</style></head>
-<body><main><h1>${title}</h1><p>${text}</p></main></body></html>`;
+<body><main><h1>${title}</h1><div>${text}</div></main></body></html>`;
 }

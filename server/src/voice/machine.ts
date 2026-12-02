@@ -5,7 +5,7 @@
 import type { Case, EventType, Transport } from '../core/types.js';
 import { italianDateTime } from './italianDate.js';
 
-export type BaseStep = 'gate' | 'offer' | 'alt' | 'transport';
+export type BaseStep = 'gate' | 'offer' | 'alt' | 'transport' | 'consent_walk' | 'consent_car' | 'consent_home';
 /** A step plus whether the caller has already failed once on it ("_r" = retry). */
 export type Step = BaseStep | `${BaseStep}_r`;
 
@@ -16,7 +16,7 @@ export interface Result { say: Line[]; events: MachineEvent[]; next?: Step; hang
 
 type CaseLike = Pick<Case, 'title' | 'first_name' | 'last_name' | 'centre' | 'slot_at' | 'alt_slot_at'>;
 
-const STEPS: BaseStep[] = ['gate', 'offer', 'alt', 'transport'];
+const STEPS: BaseStep[] = ['gate', 'offer', 'alt', 'transport', 'consent_walk', 'consent_car', 'consent_home'];
 export function isStep(s: string): s is Step {
   return STEPS.includes(s.replace(/_r$/, '') as BaseStep);
 }
@@ -42,6 +42,8 @@ export const STATIC = {
   bye_home: 'Va bene. Un operatore La contatterà per trovare insieme la soluzione migliore. Arrivederci.',
   bye_wrong_number: 'Ci scusi per il disturbo. Arrivederci.',
   bye_callback: 'Un operatore La richiamerà. Arrivederci.',
+  consent: "Solo per organizzare l'accompagnamento, autorizza l'ASL a condividere il Suo nome e indirizzo con il volontario assegnato dell'associazione? Per autorizzare, prema uno. Per parlare con un operatore, prema due. Il Suo appuntamento resta confermato.",
+  bye_no_consent: "Va bene, nessun dato verrà condiviso. Il Suo appuntamento resta confermato. Un operatore La richiamerà per organizzare l'arrivo. Arrivederci.",
   not_understood: 'Mi scusi, non ho capito.',
   health_referral: 'Per informazioni sulla Sua salute, si rivolga al Suo medico. In caso di emergenza, chiami il centododici.',
 } as const;
@@ -67,6 +69,7 @@ export function prompt(step: Step, c: CaseLike): Line[] {
     case 'offer': return [dyn(offerText(c)), s(`offer_menu_${sx(c)}`, slow)];
     case 'alt': return [dyn(altText(c)), s(`alt_menu_${sx(c)}`, slow)];
     case 'transport': return [s(`transport_menu_${sx(c)}`, slow)];
+    case 'consent_walk': case 'consent_car': case 'consent_home': return [s('consent', slow)];
   }
 }
 
@@ -125,10 +128,22 @@ export function nextStep(step: Step, key: string, c: CaseLike): Result {
 
     case 'transport': {
       const option = TRANSPORT_KEYS[k];
-      if (option) {
-        const bye: StaticId = option === 'alone' ? 'bye_alone' : option === 'home' ? 'bye_home' : 'bye_volunteer';
-        return hangup([s(bye)], [...events, { type: 'transport.chosen', payload: { option } }]);
+      if (option === 'alone') return hangup([s('bye_alone')], [...events, { type: 'transport.chosen', payload: { option } }]);
+      // Anything that involves a volunteer needs a separate, explicit consent before name/address are shared.
+      if (option) return goTo(`consent_${option}` as Step, c, events);
+      if (k === '9') return goTo(step, c, events);
+      return invalid();
+    }
+
+    case 'consent_walk':
+    case 'consent_car':
+    case 'consent_home': {
+      const option = b.slice('consent_'.length) as Transport;
+      if (k === '1') {
+        return hangup([s(option === 'home' ? 'bye_home' : 'bye_volunteer')],
+          [...events, { type: 'transport.chosen', payload: { option, consent: 'share_name_address_v1' } }]);
       }
+      if (k === '2') return hangup([s('bye_no_consent')], [...events, { type: 'callback.requested', payload: { reason: 'no_consent_to_share', option } }]);
       if (k === '9') return goTo(step, c, events);
       return invalid();
     }

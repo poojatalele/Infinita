@@ -11,6 +11,7 @@ export interface PushMessage {
 export async function sendPush(v: Volunteer, msg: PushMessage): Promise<{ ok: boolean; error?: string }> {
   const server = process.env.NTFY_SERVER || 'https://ntfy.sh';
   if (process.env.NTFY_DISABLED === '1') return { ok: false, error: 'ntfy disabled' };
+  if (!v.ntfy_topic) return { ok: false, error: 'no ntfy topic configured for this volunteer (set NTFY_TOPIC_<NAME> in .env)' };
   // ntfy Actions header: "http, Label, url, method=GET, clear=true; ..."
   const actions = msg.actions.map((a) => `http, ${a.label}, ${a.url}, method=GET, clear=true`).join('; ');
   try {
