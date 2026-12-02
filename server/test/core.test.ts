@@ -70,6 +70,14 @@ describe('recordEvent transitions', () => {
     ]);
   });
 
+  it('a retried transport.chosen does not create a second ride', () => {
+    const id = rosa();
+    recordEvent(id, 'slot.confirmed');
+    recordEvent(id, 'transport.chosen', { option: 'walk' });
+    recordEvent(id, 'transport.chosen', { option: 'walk' });
+    expect(listRides()).toHaveLength(1);
+  });
+
   it('alone sets transport without a ride', () => {
     const id = rosa();
     recordEvent(id, 'slot.confirmed');

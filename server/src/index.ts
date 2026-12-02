@@ -12,6 +12,15 @@ app.set('trust proxy', true);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false })); // Twilio posts form-encoded
 
+// The ngrok tunnel is public: only Twilio webhooks, call audio and the volunteer's accept/decline links go through it.
+// The coordinator dashboard is used on localhost. Set TUNNEL_OPEN=1 to disable this guard.
+const tunnelHost = (() => { try { return new URL(process.env.PUBLIC_BASE_URL ?? '').hostname; } catch { return ''; } })();
+const PUBLIC_OK = /^\/(webhooks\/|audio\/|api\/health$|api\/rides\/[^/]+\/(accept|decline)$)/;
+app.use((req, res, next) => {
+  if (!tunnelHost || process.env.TUNNEL_OPEN === '1' || req.hostname !== tunnelHost || PUBLIC_OK.test(req.path)) return next();
+  res.status(403).type('text/plain').send('Coordinator dashboard is only available on localhost.');
+});
+
 getDb();
 installAutoApprove();
 app.use(coreRouter());

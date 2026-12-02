@@ -49,7 +49,7 @@ export type StaticId = keyof typeof STATIC;
 const s = (id: StaticId, slow = false): Line => (slow ? { id, text: STATIC[id], slow } : { id, text: STATIC[id] });
 
 export function greetingText(c: CaseLike): string {
-  return `Buongiorno. Sono l'assistente automatico del servizio di prevenzione dell'ASL. Parlo con ${g(c, 'la signora', 'il signor')} ${c.first_name} ${c.last_name}?`;
+  return `Buongiorno, questa è una chiamata automatica. Parlo con ${g(c, 'la signora', 'il signor')} ${c.first_name} ${c.last_name}?`;
 }
 export function offerText(c: CaseLike): string {
   return `Non L'abbiamo ${g(c, 'vista', 'visto')} al Suo ultimo appuntamento di prevenzione, quindi Le abbiamo riservato un nuovo appuntamento: ${italianDateTime(c.slot_at)}, presso ${c.centre}.`;

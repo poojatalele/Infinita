@@ -82,6 +82,8 @@ export function recordEvent(caseId: string, type: EventType, payload: Record<str
       if (option === 'alone') {
         setCase(caseId, { transport: option });
       } else {
+        const active = d.prepare(`SELECT id FROM rides WHERE case_id = ? AND status IN ('pending','approved','dispatched','accepted')`).get(caseId);
+        if (active) return; // idempotent: a retried webhook must not create a second ride
         setCase(caseId, { transport: option, status: 'ride_pending' });
         const fresh = getCase(caseId);
         ride = {
