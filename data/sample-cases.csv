@@ -1,0 +1,9 @@
+first_name,last_name,gender,phone,screening,centre,slot_at,alt_slot_at,address
+Rosa,Esposito,F,+390000000001,mammografia,"Centro Demo A, Via Toledo 10",2026-12-10T10:00,2026-12-11T11:00,"Via Dimostrativa 12, Napoli"
+Gennaro,Russo,M,+390000000002,sangue occulto,"Farmacia Demo Vomero, Via Scarlatti 40",2026-12-09T09:30,2026-12-10T16:00,"Via Esempio 3, Napoli"
+Carmela,De Luca,F,+390000000003,pap test,"Consultorio Demo Sanità, Via Vergini 5",2026-12-11T09:00,2026-12-12T10:30,"Vico Finto 8, Napoli"
+Anna,Romano,F,+390000000004,mammografia,"Centro Demo A, Via Toledo 10",2026-12-10T11:30,2026-12-14T09:00,"Piazza Prova 1, Napoli"
+Salvatore,Ferrara,M,+390000000005,sangue occulto,"Farmacia Demo Fuorigrotta, Viale Augusto 70",2026-12-12T10:00,2026-12-15T10:00,"Via Simulata 22, Napoli"
+Immacolata,Coppola,F,+390000000006,mammografia,"Centro Demo B, Corso Umberto 150",2026-12-14T10:00,2026-12-15T12:00,"Via Inventata 9, Napoli"
+Teresa,Marino,F,+390000000007,pap test,"Consultorio Demo Chiaia, Via dei Mille 18",2026-12-15T15:00,2026-12-16T09:30,"Rampa Demo 4, Napoli"
+Vincenzo,Greco,M,+390000000008,sangue occulto,"Farmacia Demo Scampia, Via Labriola 2",2026-12-16T09:00,2026-12-17T11:00,"Via Modello 15, Napoli"
