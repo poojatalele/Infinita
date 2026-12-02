@@ -2,7 +2,9 @@ import express, { type Request, type Response, type NextFunction } from 'express
 import multer from 'multer';
 import { bus, type BusMessage } from './bus.js';
 import { importCsv, listCases } from './cases.js';
-import { resetAll } from './db.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DATA_DIR, resetAll } from './db.js';
 import { CaseNotFoundError, getCase, listEvents, recordEvent } from './events.js';
 import { acceptRide, approveRide, declineRide, listRides, listVolunteers, RideError } from './rides.js';
 
@@ -61,6 +63,10 @@ export function coreRouter(): express.Router {
     const { caseId, type, payload } = req.body ?? {};
     recordEvent(String(caseId), type, payload ?? {});
     res.json(getCase(String(caseId)));
+  });
+
+  r.post('/api/demo/load-sample', (_req, res) => {
+    res.json(importCsv(fs.readFileSync(path.join(DATA_DIR, 'sample-cases.csv'), 'utf8'), { replace: true }));
   });
 
   r.post('/api/demo/reset', (_req, res) => {

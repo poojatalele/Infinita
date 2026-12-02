@@ -6,7 +6,7 @@
     "dashboard"
   ],
   "scripts": {
-    "dev": "concurrently -k -n server,dash -c magenta,cyan \"npm:dev -w server\" \"npm:dev -w dashboard\"",
+    "dev": "concurrently -k -n server,dash -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w dashboard\"",
     "build": "npm run build -w server && npm run build -w dashboard",
     "test": "npm test -w server"
   },
